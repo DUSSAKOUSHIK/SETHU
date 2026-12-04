@@ -138,6 +138,7 @@ model Child {
   activityLogs      ActivityLog[]
   conversations     Conversation[]
   alerts            Alert[]
+  dailySnapshots    DailySnapshot[]
 
   @@index([parentId])
 }
@@ -354,3 +355,17 @@ model AuditLog {
 }
 
 // Note: login rate limiting is kept in process memory for the demo (see DECISIONS.md).
+
+// One stored summary per child per day, written by the daily snapshot job (lib/jobs).
+model DailySnapshot {
+  id        String   @id @default(uuid()) @db.Uuid
+  childId   String   @db.Uuid
+  date      DateTime @db.Date
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, date])
+}

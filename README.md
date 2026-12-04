@@ -39,6 +39,9 @@ The full spec is in [`BUILD_PROMPT.md`](BUILD_PROMPT.md). Design choices are in 
 | Parent (child "Aarav", 3 weeks of entries) | `demo@sethu.test` | `Demo@1234` |
 | Admin | `admin@sethu.test` | `Admin@1234` |
 
+Optional: set `ELEVEN_API_KEY` in `.env` to show the microphone in the chat (without it, voice is hidden).
+The daily snapshot job runs inside the app server; set `JOBS_ENABLED=false` to turn it off.
+
 ## Scripts
 
 | Command | What it does |
@@ -57,7 +60,7 @@ The full spec is in [`BUILD_PROMPT.md`](BUILD_PROMPT.md). Design choices are in 
 - [x] **Phase 2:** Track sheet (weekly grid, Quick add, day details, trends, positive firsts, "worth discussing" badges, PDF export)
 - [x] **Phase 3:** CDC sessions (search by area or location, filters, Call / Directions / Save, demo badge, admin directory editor)
 - [x] **Phase 4:** Chat with Manno (EN / HI / Hinglish / TE: logging with confirm cards, gentle feedback, session search, urgent card, track sheet card; MCP tools; evals)
-- [ ] Phase 5 (optional): voice + polish
+- [x] **Phase 5:** voice notes (consent, read-back when unclear), Timeline page, daily snapshot job
 
 ## Not in the demo yet (next steps)
 

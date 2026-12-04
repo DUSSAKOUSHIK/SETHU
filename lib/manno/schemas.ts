@@ -119,6 +119,7 @@ export interface DraftPayload {
   childId: string;
   lang: "en" | "hi" | "hinglish" | "te";
   originalText: string;
+  viaVoice?: boolean;
   messageClientId: string;
   events: DraftEvent[];
   behaviours: DraftBehaviour[];

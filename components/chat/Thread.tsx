@@ -6,6 +6,7 @@ import { tf, translator } from "@/lib/i18n";
 import type { Lang } from "@/lib/validation/auth";
 import { Button } from "@/components/ui";
 import { CardView, type CardActions } from "./Cards";
+import { MicButton } from "./MicButton";
 import type { ChatMessage } from "./useChat";
 
 export function MessageList({
@@ -14,6 +15,8 @@ export function MessageList({
   messages,
   actions,
   onRetry,
+  onReadback,
+  busy,
   className = "",
 }: {
   lang: Lang;
@@ -21,6 +24,8 @@ export function MessageList({
   messages: ChatMessage[];
   actions: CardActions;
   onRetry: (m: ChatMessage) => void;
+  onReadback: (id: string, text: string | null) => void;
+  busy: boolean;
   className?: string;
 }) {
   const t = translator(lang);
@@ -43,6 +48,8 @@ export function MessageList({
               {m.text || <span className="text-muted">{t("chat.thinking")}</span>}
             </div>
           ) : null}
+          {m.readback !== undefined ? <Readback lang={lang} heard={m.readback} busy={busy} onDone={(text) => onReadback(m.id, text)} /> : null}
+          {m.unheard ? <p className="text-sm font-semibold text-warm-ink">{t("voice.unheard")}</p> : null}
           {m.failed ? (
             <p className="mt-1 flex items-center gap-2 text-sm text-warm-ink">
               {t("chat.error")}
@@ -65,10 +72,32 @@ export function MessageList({
   );
 }
 
+function Readback({ lang, heard, busy, onDone }: { lang: Lang; heard: string; busy: boolean; onDone: (text: string | null) => void }) {
+  const t = translator(lang);
+  const [text, setText] = useState(heard);
+  return (
+    <div className="w-full max-w-xl rounded-2xl border border-line bg-white p-4">
+      <p className="mb-2 text-sm font-bold">{t("voice.readback")}</p>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={3}
+        maxLength={1000}
+        aria-label={t("voice.readback")}
+        className="w-full rounded-xl border border-line px-3 py-2 focus:border-teal focus:outline-none"
+      />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button type="button" disabled={busy || !text.trim()} onClick={() => onDone(text)}>{t("chat.send")}</Button>
+        <Button type="button" variant="secondary" disabled={busy} onClick={() => onDone(null)}>{t("voice.discard")}</Button>
+      </div>
+    </div>
+  );
+}
+
 export const Composer = forwardRef<
   HTMLTextAreaElement,
-  { lang: Lang; childName: string; busy: boolean; onSend: (text: string) => void; inputId: string; rows?: number }
->(function Composer({ lang, childName, busy, onSend, inputId, rows = 2 }, ref) {
+  { lang: Lang; childName: string; busy: boolean; onSend: (text: string) => void; inputId: string; rows?: number; voice?: { consented: boolean; onAudio: (audio: Blob) => void } }
+>(function Composer({ lang, childName, busy, onSend, inputId, rows = 2, voice }, ref) {
   const t = translator(lang);
   const [text, setText] = useState("");
   const placeholder = tf(lang, "chat.placeholder", { child: childName });
@@ -100,6 +129,7 @@ export const Composer = forwardRef<
         placeholder={placeholder}
         className="min-h-11 flex-1 resize-none rounded-xl border border-line bg-white px-3.5 py-2.5 focus:border-teal focus:outline-none"
       />
+      {voice ? <MicButton lang={lang} consented={voice.consented} busy={busy} onAudio={voice.onAudio} /> : null}
       <Button type="submit" disabled={busy || !text.trim()}>{t("chat.send")}</Button>
     </form>
   );

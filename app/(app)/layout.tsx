@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { currentParent } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { translator } from "@/lib/i18n";
+import { voiceFor } from "@/lib/stt/consent";
 import { NavLinks } from "@/components/app/NavLinks";
 import { LogoutButton } from "@/components/app/LogoutButton";
 import { MannoLauncher } from "@/components/chat/MannoLauncher";
@@ -18,6 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const firstChild = childOptions[0];
   if (!firstChild) redirect("/onboarding/child");
 
+  const voice = await voiceFor(parent.id);
   const t = translator(parent.preferredLang);
   // Order is fixed by the spec: Track sheet → CDC sessions → Chat with Manno, then Timeline and Settings.
   const primary = [
@@ -62,6 +64,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               childOptions={childOptions}
               parentArea={parent.area}
               hasLocation={parent.lat !== null && parent.lng !== null}
+              voice={voice}
             />
           </Suspense>
         </div>

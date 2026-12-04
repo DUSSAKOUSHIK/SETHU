@@ -41,7 +41,7 @@ export const saveActivityLog = defineTool({
         const log = await tx.activityLog.create({
           data: {
             childId: payload.childId,
-            kind: "note",
+            kind: payload.viaVoice ? "voice" : "note",
             caption: e.caption.slice(0, 500),
             tags: e.tags,
             activities: e.activities,

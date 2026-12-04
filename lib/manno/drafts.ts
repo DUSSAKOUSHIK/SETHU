@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { connectSethuTools } from "@/lib/mcp/server";
+import { refreshStored } from "@/lib/jobs/snapshot";
 import { ZONE } from "@/lib/time-resolver";
 import { addDays, todayISO } from "@/lib/track/dates";
 import { afterSave } from "./after-save";
@@ -113,11 +114,13 @@ export async function undoDraft(parentId: string, draftId: string) {
   }
   const { logIds, entryIds } = payload.saved;
   const rest: DraftPayload = { ...payload, saved: undefined };
+  const days = await prisma.activityLog.findMany({ where: { id: { in: logIds }, childId: payload.childId }, select: { eventDate: true } });
   await prisma.$transaction([
     prisma.activityLog.deleteMany({ where: { id: { in: logIds }, childId: payload.childId, child: { parentId } } }),
     prisma.trackEntry.deleteMany({ where: { id: { in: entryIds }, childId: payload.childId, child: { parentId } } }),
     prisma.draft.update({ where: { id: draftId }, data: { status: "confirming", payload: rest as unknown as Prisma.InputJsonValue } }),
   ]);
+  for (const d of days) await refreshStored(payload.childId, d.eventDate);
   const card = confirmCard(draftId, rest, "confirming");
   await updateCards(draft.conversationId, draftId, () => card);
   const reply: MannoReply = { text: tpl("undone", payload.lang), cards: [], lang: payload.lang };

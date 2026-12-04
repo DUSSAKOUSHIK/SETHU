@@ -98,3 +98,15 @@ Choices made where the spec was open or ambiguous. Each uses the safest reading.
 | 70 | Chips language | Chips and the context line are translated like the rest of the UI (the English text matches the spec). | Consistency with the 4 UI languages. |
 | 71 | Rate limits | The LLM provider retries short per-minute limits but gives up after ~25 s in total (or when the API asks for a wait over 20 s), so an exhausted daily quota gives a quick "couldn't follow" reply instead of a long spinner. | Found while testing: the free Groq tier's 200k tokens/day ran out. |
 | 72 | E2E | Playwright (`pnpm e2e`) runs against the production build on :3000 with the locally installed Chrome (`channel: chrome`, no browser download). Each test signs up and deletes its own parent. Tests 2–3 use the real LLM. | Isolated, repeatable, no demo-data changes. |
+
+## Phase 5
+
+| # | Topic | Decision | Why |
+|---|---|---|---|
+| 73 | Speech-to-text | ElevenLabs `scribe_v3` behind `SttProvider` (`lib/stt/provider.ts`). Audio is passed through and never stored by Sethu. Zero-retention mode is not requested (ElevenLabs offers it to enterprise accounts only). **TODO: review** the provider's retention terms before real use. | Spec. |
+| 74 | Voice consent | Separate from sign-up consent: asked on the first mic tap, withdrawable in Settings, checked by the server on every upload. The text says the recording, child name and tracked behaviour names go to ElevenLabs. | Spec: separate voice consent. |
+| 75 | Language hints, keyterms | Hindi and Hinglish hint `hi`; Telugu `te`; English is auto-detected. Keyterms: child name, nickname, tracked behaviour names. Keyterms add a provider surcharge. A Hinglish parent gets a Hinglish reply even if the transcript is Devanagari. | Don't force another spoken language into English; Rule 9. |
+| 76 | "Unclear" | Mean word probability below `STT_MIN_CONFIDENCE` (0.6) → editable read-back; nothing is stored or acted on until the parent sends it. **Exception:** if the red-flag keywords match, it goes straight to the urgent path. | Ask, don't guess; Rule 3 comes first. |
+| 77 | Recording limits | 60 s in the browser, 10 MB on the server. | Short notes; bounds cost. |
+| 78 | Timeline | Activity logs and track entries by day, 14 days per page, read live. Logs can be deleted there; track entries are edited on the track sheet. | The spec names the page but not its content. |
+| 79 | Daily snapshot | pg-boss job at 00:30 Asia/Kolkata (and at server start) writes `DailySnapshot` for days with logs in the last 7 days. Deleting, editing or undoing a log refreshes the stored summary. No page reads it yet. `JOBS_ENABLED=false` turns jobs off. | The spec asks for the job but not what it feeds; stored copies must not outlive deleted data. |

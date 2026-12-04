@@ -18,9 +18,11 @@ interface Props {
   initialMessages: ChatMessage[];
   initialDay: DaySnapshot;
   initialWeek: WeekSnapshot;
+  /** null when speech-to-text isn't set up. */
+  voice: { consented: boolean } | null;
 }
 
-export function ChatView({ lang, child, initialMessages, initialDay, initialWeek }: Props) {
+export function ChatView({ lang, child, initialMessages, initialDay, initialWeek, voice }: Props) {
   const t = translator(lang);
   const router = useRouter();
   const name = child.nickname || child.firstName;
@@ -63,10 +65,12 @@ export function ChatView({ lang, child, initialMessages, initialDay, initialWeek
           childName={name}
           messages={chat.messages}
           actions={chat.actions}
-          onRetry={(m) => void chat.send(m.failed!.text, m.failed!.clientMessageId, m.id)}
+          onRetry={chat.retry}
+          onReadback={chat.resolveReadback}
+          busy={chat.busy}
           className="flex-1 px-4 py-5 md:px-6"
         />
-        <Composer lang={lang} childName={name} busy={chat.busy} onSend={(text) => void chat.send(text)} inputId="composer" />
+        <Composer lang={lang} childName={name} busy={chat.busy} onSend={(text) => void chat.send(text)} inputId="composer" voice={voice ? { ...voice, onAudio: (a) => void chat.sendVoice(a) } : undefined} />
       </section>
 
       <SidePanel lang={lang} day={day} week={week} />

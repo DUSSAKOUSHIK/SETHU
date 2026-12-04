@@ -26,6 +26,7 @@ interface Props {
   childOptions: ChildOption[];
   parentArea: string | null;
   hasLocation: boolean;
+  voice: { consented: boolean } | null;
 }
 
 const readOpen = () => {
@@ -60,6 +61,7 @@ function Launcher({
   search,
   parentArea,
   hasLocation,
+  voice,
 }: Props & { child: ChildOption; page: PanelPage | null; search: { get(key: string): string | null } }) {
   const t = translator(lang);
   const router = useRouter();
@@ -234,7 +236,9 @@ function Launcher({
             childName={name}
             messages={chat.messages}
             actions={chat.actions}
-            onRetry={(m) => void chat.send(m.failed!.text, m.failed!.clientMessageId, m.id)}
+            onRetry={chat.retry}
+            onReadback={chat.resolveReadback}
+            busy={chat.busy}
             className="flex-1 px-4 py-4"
           />
 
@@ -251,7 +255,7 @@ function Launcher({
               </button>
             ))}
           </div>
-          <Composer ref={inputRef} lang={lang} childName={name} busy={chat.busy} onSend={(text) => void chat.send(text)} inputId="manno-panel-composer" rows={1} />
+          <Composer ref={inputRef} lang={lang} childName={name} busy={chat.busy} onSend={(text) => void chat.send(text)} inputId="manno-panel-composer" rows={1} voice={voice ? { ...voice, onAudio: (a) => void chat.sendVoice(a) } : undefined} />
         </section>
       )}
     </>

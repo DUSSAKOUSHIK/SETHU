@@ -37,6 +37,8 @@ export async function handleChatMessage(input: {
   llm?: LlmProvider;
   now?: DateTime;
   pageContext?: ParsedPageContext | null;
+  /** The words were spoken: logs saved from them are marked as voice notes. */
+  viaVoice?: boolean;
 }): Promise<ChatResult> {
   const parent = await prisma.parent.findUniqueOrThrow({
     where: { id: input.parentId },
@@ -48,7 +50,9 @@ export async function handleChatMessage(input: {
   });
   if (!child) throw new ChildNotFound();
   const conversation = await getConversation(parent.id, child.id);
-  const lang = detectLang(input.text, input.headerLang);
+  // A Hinglish speaker's voice note may come back in Devanagari; the reply stays in Hinglish.
+  const detected = detectLang(input.text, input.headerLang);
+  const lang = input.viaVoice && input.headerLang === "hinglish" && detected === "hi" ? "hinglish" : detected;
 
   const replay = async (): Promise<ChatResult | null> => {
     const pm = await prisma.message.findUnique({ where: { clientMessageId: input.clientMessageId }, include: { conversation: true } });
@@ -99,7 +103,7 @@ export async function handleChatMessage(input: {
         const d = await prisma.draft.create({
           data: {
             conversationId: conversation.id,
-            payload: payload as unknown as Prisma.InputJsonValue,
+            payload: { ...payload, viaVoice: input.viaVoice ?? false } as unknown as Prisma.InputJsonValue,
             status,
             expiresAt: new Date(Date.now() + DRAFT_TTL_HOURS * 3600 * 1000),
           },

@@ -22,7 +22,7 @@ async function putMe(body: Record<string, unknown>) {
   });
 }
 
-export function SettingsForm({ initial, email }: { initial: Initial; email: string }) {
+export function SettingsForm({ initial, email, voice }: { initial: Initial; email: string; voice: { consented: boolean } | null }) {
   const router = useRouter();
   const [lang, setLang] = useState<Lang>(initial.lang);
   const [area, setArea] = useState(initial.area);
@@ -33,6 +33,12 @@ export function SettingsForm({ initial, email }: { initial: Initial; email: stri
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const t = translator(lang);
+
+  async function withdrawVoice() {
+    const res = await fetch("/api/me/voice-consent", { method: "DELETE" });
+    if (res.ok) router.refresh();
+    else setStatus({ tone: "warm", text: t("auth.error.generic") });
+  }
 
   async function saveProfile() {
     setBusy(true);
@@ -125,6 +131,17 @@ export function SettingsForm({ initial, email }: { initial: Initial; email: stri
             ) : null}
           </div>
         </Card>
+
+        {voice ? (
+          <Card>
+            <h2 className="text-lg font-extrabold">{t("voice.consentTitle")}</h2>
+            <p className="mt-2 text-muted">{t("voice.consentBody")}</p>
+            <p className="mt-3 font-bold">{voice.consented ? t("voice.on") : t("voice.off")}</p>
+            {voice.consented ? (
+              <Button variant="secondary" className="mt-3" onClick={withdrawVoice}>{t("voice.withdraw")}</Button>
+            ) : null}
+          </Card>
+        ) : null}
 
         <Card className="border-warm-ink/30">
           <h2 className="text-lg font-extrabold text-warm-ink">{t("settings.delete.title")}</h2>

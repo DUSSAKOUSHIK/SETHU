@@ -27,6 +27,7 @@
     "luxon": "^3.7.2",
     "next": "15",
     "pdfkit": "^0.21.0",
+    "pg-boss": "^12.41.0",
     "react": "19",
     "react-dom": "19",
     "xstate": "5",
